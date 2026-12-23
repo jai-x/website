@@ -9,7 +9,7 @@ require "bundler/inline"
 
 gemfile do
   source "https://rubygems.org"
-  gem "phlex", "~> 1.11"
+  gem "phlex", "~> 3.0"
   gem "logger"
   gem "filewatcher"
   gem "webrick"
@@ -32,7 +32,7 @@ else
 
   Filewatcher.new(Website::WATCHED_FILES).watch do |filename, event|
     website.generate
-  rescue e
+  rescue => e
     puts e.backtrace
     puts "❌ #{e.message}"
   end
