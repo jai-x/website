@@ -1,47 +1,46 @@
 # frozen_string_literal: true
 
+require "fileutils"
+require "yaml"
+
+# Builds the site: wipes www/, copies public/ into it, then renders every page
+# returned by Pages.all. Site-specific settings live in site.yml.
 class Website
-  ROOT = Bundler.root
-  YAML_FILE = ROOT.join("site.yml")
+  ROOT = Pathname.new(__dir__).parent
+  SITE_FILE = ROOT.join("site.yml")
+  PUBLIC_DIR = ROOT.join("public")
   WEB_ROOT = ROOT.join("www")
+  WATCHED_FILES = ["site.yml", "src/**/*.rb", "public/**/*", "content/**/*"]
+                  .map { |glob| ROOT.join(glob).to_s }
+                  .freeze
 
-  STATIC_DIR = ROOT.join("static")
-  WATCHED_FILES = [YAML_FILE.to_s, ROOT.join("src/**/*.rb").to_s, ROOT.join("static/**/*").to_s].freeze
-
-  def serve
-    puts "🚀 Starting server..."
-    server = WEBrick::HTTPServer.new(Port: 8000, DocumentRoot: WEB_ROOT)
-    trap("INT") { server.shutdown }
-    puts "🚀 Serving on http://localhost:8000"
-    server.start
+  def initialize(drafts: false)
+    @drafts = drafts
+    @site = YAML.load_file(SITE_FILE, symbolize_names: true)
   end
 
   def generate
-    @yaml = YAML.load_file(YAML_FILE, symbolize_names: true)
-    verify_web_root
-    copy_assets
-    generate_pages
+    FileUtils.rm_rf(WEB_ROOT)
+    FileUtils.cp_r(PUBLIC_DIR, WEB_ROOT)
+    puts "✅ Copied public/ to www/"
+
+    Pages.all(@site, drafts: @drafts).each { |page| write(page) }
+  end
+
+  def serve
+    port = @site.fetch(:port)
+    server = WEBrick::HTTPServer.new(Port: port, DocumentRoot: WEB_ROOT.to_s)
+    trap("INT") { server.shutdown }
+    puts "🚀 Serving on http://localhost:#{port}"
+    server.start
   end
 
   private
 
-  def verify_web_root
-    unless Dir.exist?(WEB_ROOT)
-      Dir.mkdir(WEB_ROOT)
-      puts "✅ Created directory #{WEB_ROOT}"
-    end
-  end
-
-  def copy_assets
-    FileUtils.cp_r(STATIC_DIR, WEB_ROOT)
-    puts "✅ Copied #{STATIC_DIR} to #{WEB_ROOT}"
-  end
-
-  def generate_pages
-    Pages.all(@yaml).each do |page|
-      filepath = WEB_ROOT.join(page.path)
-      File.open(filepath, "w") { |file| file.write(page.call) }
-      puts "✅ Generated #{filepath}"
-    end
+  def write(page)
+    path = WEB_ROOT.join(page.path)
+    FileUtils.mkdir_p(path.dirname)
+    File.write(path, page.call)
+    puts "✅ Generated #{path.relative_path_from(ROOT)}"
   end
 end
