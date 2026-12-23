@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 # Usage:
-#   ./run           build (with drafts), serve and rebuild on changes
+#   ./run           dev build (drafts, live reload), serve and rebuild on changes
 #   ./run generate  build the production site into www/
 #   ./run serve     serve www/ only
 
@@ -23,13 +23,13 @@ when "generate"
 when "serve"
   Website.new.serve
 when nil
-  Website.new(drafts: true).generate
+  Website.new(dev: true).generate
   Process.detach(fork { Website.new.serve })
 
   Filewatcher.new(Website::WATCHED_FILES).watch do
     loader.reload
     loader.eager_load
-    Website.new(drafts: true).generate
+    Website.new(dev: true).generate
   rescue StandardError => e
     puts e.backtrace
     puts "❌ #{e.message}"
