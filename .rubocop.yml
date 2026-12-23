@@ -1,0 +1,37 @@
+AllCops:
+  NewCops: enable
+  SuggestExtensions: false
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Style/Documentation:
+  Enabled: false
+
+Style/TrailingCommaInHashLiteral:
+  EnforcedStyleForMultiline: consistent_comma
+
+Style/TrailingCommaInArrayLiteral:
+  EnforcedStyleForMultiline: consistent_comma
+
+Style/TrailingCommaInArguments:
+  EnforcedStyleForMultiline: consistent_comma
+
+Lint/MissingSuper:
+  Enabled: false
+
+# Phlex templates are long and branchy by nature
+Metrics/AbcSize:
+  Max: 25
+  AllowedMethods: ['view_template']
+
+Metrics/MethodLength:
+  Max: 40
+  AllowedMethods: ['view_template']
+
+# `main { yield }` is idiomatic in Phlex layouts
+Style/ExplicitBlockArgument:
+  Enabled: false
+
+Metrics/BlockLength:
+  Max: 40
