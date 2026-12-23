@@ -8,23 +8,27 @@ require "yaml"
 require "bundler/setup"
 Bundler.require
 
-require_relative "src/website"
-
-website = Website.new
+loader = Zeitwerk::Loader.new
+loader.push_dir(File.join(__dir__, "src"))
+loader.enable_reloading
+loader.setup
+loader.eager_load
 
 case ARGV.first&.strip
 when "serve"
-  website.serve
+  Website.new.serve
 when "generate"
-  website.generate
+  Website.new.generate
 else
-  process = fork { website.serve }
+  process = fork { Website.new.serve }
   Process.detach(process)
 
-  website.generate
+  Website.new.generate
 
   Filewatcher.new(Website::WATCHED_FILES).watch do |filename, event|
-    website.generate
+    loader.reload
+    loader.eager_load
+    Website.new.generate
   rescue => e
     puts e.backtrace
     puts "❌ #{e.message}"

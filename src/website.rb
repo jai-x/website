@@ -6,8 +6,7 @@ class Website
   WEB_ROOT = ROOT.join("www")
 
   STATIC_DIR = ROOT.join("static")
-  PAGES_FILE = ROOT.join("src", "pages.rb")
-  WATCHED_FILES = [YAML_FILE, PAGES_FILE, STATIC_DIR]
+  WATCHED_FILES = [YAML_FILE.to_s, ROOT.join("src/**/*.rb").to_s, ROOT.join("static/**/*").to_s].freeze
 
   def serve
     puts "🚀 Starting server..."
@@ -17,15 +16,8 @@ class Website
     server.start
   end
 
-  def reload
-    load PAGES_FILE
-    puts "✅ Reloaded #{PAGES_FILE}"
-    @yaml = YAML.load_file(YAML_FILE, symbolize_names: true)
-    puts "✅ Reloaded #{YAML_FILE}"
-  end
-
   def generate
-    reload
+    @yaml = YAML.load_file(YAML_FILE, symbolize_names: true)
     verify_web_root
     copy_assets
     generate_pages
@@ -46,9 +38,8 @@ class Website
   end
 
   def generate_pages
-    ApplicationPage.descendants.each do |page_class|
-      page = page_class.new(@yaml)
-      filepath = WEB_ROOT.join(page.filename)
+    Pages.all(@yaml).each do |page|
+      filepath = WEB_ROOT.join(page.path)
       File.open(filepath, "w") { |file| file.write(page.call) }
       puts "✅ Generated #{filepath}"
     end
